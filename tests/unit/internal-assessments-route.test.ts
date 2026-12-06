@@ -22,6 +22,7 @@ const after = vi.hoisted(() => vi.fn());
 const executeFastPropertyDetailsRequest = vi.hoisted(() => vi.fn());
 const assessBufferedPoolTerrain = vi.hoisted(() => vi.fn());
 const terrainReportPromotion = vi.hoisted(() => ({ enabled: false }));
+const windAreaFetch = vi.fn<typeof fetch>();
 
 vi.mock("server-only", () => ({}));
 vi.mock(
@@ -171,6 +172,8 @@ function issueTrustedAssessmentSnapshot(
 
 beforeEach(() => {
   terrainReportPromotion.enabled = false;
+  windAreaFetch.mockImplementation(async () => Response.json({ features: [] }));
+  vi.stubGlobal("fetch", windAreaFetch);
   assessBufferedPoolTerrain.mockResolvedValue({
     status: "needs_checking",
     reasons: ["The buffered pool area could not be assessed."],
@@ -191,6 +194,8 @@ afterEach(() => {
   issueSavedReportAccessToken.mockReset();
   executeFastPropertyDetailsRequest.mockReset();
   assessBufferedPoolTerrain.mockReset();
+  windAreaFetch.mockReset();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
@@ -198,6 +203,14 @@ describe("POST /api/internal/assessments", () => {
   it("saves headline slope metrics assessed for the submitted buffered pool area", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("INTERNAL_REPORT_SIGNING_SECRET", snapshotSigningKey);
+    windAreaFetch.mockResolvedValueOnce(
+      Response.json({
+        features: [
+          { attributes: { WINDAREA: "L" } },
+          { attributes: { WINDAREA: "H" } },
+        ],
+      }),
+    );
     terrainReportPromotion.enabled = true;
     const original = snapshotService.verify(validSubmission.assessmentSnapshot);
     const detailedChecks = completeDetailedChecks();
@@ -246,6 +259,12 @@ describe("POST /api/internal/assessments", () => {
       expect.objectContaining({
         report: expect.objectContaining({
           reportData: expect.objectContaining({
+            missingInformation: expect.arrayContaining([
+              expect.objectContaining({
+                id: "wind_zone",
+                status: "unverified",
+              }),
+            ]),
             terrain: expect.objectContaining({
               status: "measured",
               averageSlopeDegrees: 16.7,
@@ -257,6 +276,9 @@ describe("POST /api/internal/assessments", () => {
         }),
       }),
     );
+    expect(
+      saveHomeownerAssessment.mock.calls[0][1].report.reportData,
+    ).not.toHaveProperty("windZone");
   });
   it.each([
     { name: "Jane\u0000Smith" },
@@ -971,9 +993,11 @@ describe("POST /api/internal/assessments", () => {
     ).toEqual(expect.any(Number));
     expect(submission.report.reportData.risks.length).toBeGreaterThan(0);
     expect(submission.report.reportData.actions.length).toBeGreaterThan(0);
-    expect(
-      submission.report.reportData.missingInformation.length,
-    ).toBeGreaterThan(0);
+    expect(submission.report.reportData.missingInformation).toContainEqual({
+      id: "wind_zone",
+      label: "Site wind zone",
+      status: "unverified",
+    });
   });
 
   it("keeps spike-only terrain measurements out of the homeowner report and suitability scoring", async () => {
@@ -1755,6 +1779,9 @@ describe("POST /api/internal/assessments", () => {
   it("persists a validated server snapshot", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("INTERNAL_REPORT_SIGNING_SECRET", snapshotSigningKey);
+    windAreaFetch.mockResolvedValueOnce(
+      Response.json({ features: [{ attributes: { WINDAREA: "H" } }] }),
+    );
     saveHomeownerAssessment.mockResolvedValue({
       assessment: {
         id: ASSESSMENT_ID,
@@ -1822,6 +1849,7 @@ describe("POST /api/internal/assessments", () => {
     });
     expect(response.headers.get("x-correlation-id")).toBe("mt-248-test");
     expect(saveHomeownerAssessment).toHaveBeenCalledOnce();
+    expect(windAreaFetch).toHaveBeenCalledOnce();
     expect(getSavedPreliminaryReportById).toHaveBeenCalledWith(
       expect.anything(),
       ASSESSMENT_ID,
@@ -1830,8 +1858,30 @@ describe("POST /api/internal/assessments", () => {
       expect.anything(),
       expect.objectContaining({
         idempotencyKey: expect.any(String),
+        report: expect.objectContaining({
+          reportData: expect.objectContaining({
+            windZone: { category: "High", retrievedAt: expect.any(String) },
+            missingInformation: expect.not.arrayContaining([
+              expect.objectContaining({ id: "wind_zone" }),
+            ]),
+          }),
+        }),
       }),
     );
+    const [windAreaUrl, windAreaRequest] = windAreaFetch.mock.calls[0];
+    expect(String(windAreaUrl)).toContain(
+      "mapspublic.aucklandcouncil.govt.nz/arcgis/rest/services/LiveMaps/DevelopmentRestrictions/MapServer/9/query",
+    );
+    const params = new URLSearchParams(String(windAreaRequest?.body));
+    expect(params.get("where")).toBe(
+      "RECORDSTATUS = 'Current' AND VALIDATIONSTATE = 3",
+    );
+    expect(params.get("outFields")).toBe("WINDAREA");
+    expect(params.get("returnGeometry")).toBe("false");
+    const save = saveHomeownerAssessment.mock.calls[0][1];
+    expect(JSON.parse(params.get("geometry")!)).toMatchObject({
+      rings: [save.poolLayout.shellGeometry.coordinates[0].toReversed()],
+    });
   });
 
   it("returns an existing report without preparing detailed mapping again", async () => {

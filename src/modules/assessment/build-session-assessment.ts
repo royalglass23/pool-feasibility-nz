@@ -79,6 +79,7 @@ const missingInformation: SessionAssessment["missingInformation"] = [
   missing("consent_notices", "Consent notices affecting the property"),
   missing("geotechnical_conditions", "Geotechnical conditions"),
   missing("groundwater", "Groundwater conditions"),
+  missing("wind_zone", "Site wind zone"),
   missing("retaining_walls", "Retaining-wall condition and influence"),
   missing("construction_access", "Exact construction access"),
   missing("pool_barrier", "Final pool barrier design"),

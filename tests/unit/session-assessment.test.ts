@@ -47,6 +47,7 @@ describe("buildSessionAssessment", () => {
       "consent_notices",
       "geotechnical_conditions",
       "groundwater",
+      "wind_zone",
       "retaining_walls",
       "construction_access",
       "pool_barrier",
@@ -58,6 +59,9 @@ describe("buildSessionAssessment", () => {
         ({ status }) => status === "unverified",
       ),
     ).toBe(true);
+    expect(assessment.feasibilityAssessment).toEqual(
+      result.feasibilityAssessment,
+    );
     expect(assessment.limitations).toContain(
       "This assessment does not provide approval, consent advice, engineering design, construction safety assurance, a survey, title advice, utility location, or an approved pool position.",
     );
