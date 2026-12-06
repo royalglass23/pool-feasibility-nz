@@ -1,6 +1,14 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { ReportWindZoneValue } from "@/components/report-wind-zone-value";
 import { SavedReportInteractiveMap } from "@/components/saved-report-interactive-map";
 import type { ReportDeliveryState } from "@/modules/reporting/report-delivery-policy";
 import { type SavedPreliminaryReport } from "@/modules/reporting/preliminary-report";
@@ -21,7 +29,6 @@ import {
   MAPPED_WIND_ZONE_SOURCE,
   PRELIMINARY_FEASIBILITY_READING_GUIDE,
   PRELIMINARY_FEASIBILITY_SCOPE,
-  WIND_ZONE_COLOURS,
 } from "@/modules/reporting/preliminary-feasibility-copy";
 import { reportWebAudiencePresentation } from "@/modules/reporting/report-audience-presentation";
 
@@ -258,17 +265,10 @@ export function HomeownerFeasibilityReportView({
                 <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:col-span-2">
                   <dt className="text-pool-900 font-semibold">Wind zone</dt>
                   <dd className="text-pool-900 flex items-center justify-end gap-2 text-right text-sm font-bold">
-                    {report.windZone && (
-                      <span
-                        aria-hidden="true"
-                        className="border-pool-900/25 size-3 shrink-0 rounded-sm border"
-                        style={{
-                          backgroundColor:
-                            WIND_ZONE_COLOURS[report.windZone.category],
-                        }}
-                      />
-                    )}
-                    {windZoneLabel}
+                    <ReportWindZoneValue
+                      category={report.windZone?.category}
+                      label={windZoneLabel}
+                    />
                   </dd>
                   {report.windZone && (
                     <dd className="text-pool-700 col-span-2 text-sm leading-6">
@@ -372,10 +372,29 @@ export function HomeownerFeasibilityReportView({
             </p>
             <div className="divide-pool-200 border-pool-200 mt-5 divide-y border-y">
               {audiencePresentation.assessmentIds.map((id) => (
-                <AssessmentSection
-                  key={id}
-                  assessment={report.assessments[id]}
-                />
+                <Fragment key={id}>
+                  <AssessmentSection assessment={report.assessments[id]} />
+                  {id === "pool_fit" && windZoneLabel && (
+                    <article className="grid gap-3 py-5 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
+                      <div>
+                        <h4 className="text-pool-950 font-semibold">
+                          Wind zone
+                        </h4>
+                        <p className="text-pool-900 mt-1 text-sm font-bold">
+                          <ReportWindZoneValue
+                            category={report.windZone?.category}
+                            label={windZoneLabel}
+                          />
+                        </p>
+                      </div>
+                      <p className="text-pool-700 max-w-3xl text-sm leading-6">
+                        {report.windZone
+                          ? MAPPED_WIND_ZONE_SOURCE.note
+                          : "Confirm wind exposure at the proposed pool location before design."}
+                      </p>
+                    </article>
+                  )}
+                </Fragment>
               ))}
             </div>
           </section>

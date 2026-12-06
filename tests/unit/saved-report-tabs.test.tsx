@@ -51,6 +51,56 @@ describe("saved report views", () => {
     );
   });
 
+  it.each(["homeowner", "pool_builder"] as const)(
+    "shows the saved wind zone next to overlays and below Pool fit for %s",
+    async (reportAudience) => {
+      const user = userEvent.setup();
+      render(
+        <HomeownerFeasibilityReportView
+          report={buildTestPreliminaryReport({
+            reportAudience,
+            windZone: {
+              category: "Medium",
+              retrievedAt: "2026-12-07T00:00:00.000Z",
+            },
+          })}
+          delivery={delivery}
+          onBack={() => undefined}
+        />,
+      );
+
+      await user.click(screen.getByRole("tab", { name: "Property findings" }));
+      const tile = screen.getByRole("region", { name: "Saved wind zone" });
+      expect(tile.parentElement).toHaveClass("lg:grid-cols-4");
+      expect(tile.previousElementSibling).toHaveAttribute(
+        "aria-label",
+        "Saved assessment overlays",
+      );
+      expect(tile.nextElementSibling).toHaveAttribute(
+        "aria-label",
+        "Saved contours",
+      );
+      expect(within(tile).getByText("Medium")).toBeVisible();
+      expect(tile.querySelector('[aria-hidden="true"]')).toHaveStyle({
+        backgroundColor: "#8FBEB8",
+      });
+      expect(within(tile).queryByRole("checkbox")).not.toBeInTheDocument();
+
+      const assessment = within(
+        screen.getByRole("region", { name: "Site assessment" }),
+      );
+      const windRow = assessment
+        .getByRole("heading", { name: "Wind zone" })
+        .closest("article");
+      expect(windRow?.previousElementSibling).toHaveTextContent("Pool fit");
+      expect(windRow?.nextElementSibling).toHaveTextContent(
+        "Water & wastewater",
+      );
+      expect(windRow).toHaveTextContent("Medium");
+      expect(windRow).toHaveTextContent("Confirm wind exposure before design");
+    },
+  );
+
   it("does not reposition the shared report view by default", () => {
     render(
       <HomeownerFeasibilityReportView

@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import { ReportWindZoneValue } from "@/components/report-wind-zone-value";
 import type { SavedPreliminaryReport } from "@/modules/reporting/preliminary-report";
 import {
   reportMapLegend,
   reportPoolShellClearances,
+  reportWindZoneLabel,
   type ReportMapLegendEntry,
 } from "@/modules/reporting/preliminary-report-presentation";
 import { POOL_SHELL_CLEARANCE_LIMITATION } from "@/modules/reporting/preliminary-feasibility-copy";
@@ -24,6 +26,7 @@ export function SavedReportInteractiveMap({
 }) {
   const { entries } = reportMapLegend(report);
   const clearances = reportPoolShellClearances(report);
+  const windZoneLabel = reportWindZoneLabel(report);
   const isFastPropertyViewCapture =
     report.mapImageSource === "fast_property_view_capture";
   const serviceEntries = entries.filter((entry) =>
@@ -63,14 +66,18 @@ export function SavedReportInteractiveMap({
           <header className="px-4 py-3 sm:px-5">
             <h4 className="text-pool-950 font-semibold">Map layers</h4>
             <p className="text-pool-600 mt-0.5 text-sm">
-              Captured clearances, overlays, contours and mapped services
+              {windZoneLabel
+                ? "Clearances, overlays, wind zone, contours and mapped services"
+                : "Captured clearances, overlays, contours and mapped services"}
             </p>
           </header>
-          <div className="border-pool-200 grid border-y md:grid-cols-3">
+          <div
+            className={`border-pool-200 bg-pool-200 grid gap-px border-y ${windZoneLabel ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}
+          >
             <section
               role="region"
               aria-label="Saved pool-shell clearances"
-              className="border-pool-200 p-4 sm:p-5 md:border-r"
+              className="bg-white p-4 sm:p-5"
             >
               <div className="flex items-center gap-3">
                 <StaticLayerStatus shown={clearances.length === 4} />
@@ -102,7 +109,7 @@ export function SavedReportInteractiveMap({
             <section
               role="region"
               aria-label="Saved assessment overlays"
-              className="border-pool-200 border-t p-4 sm:p-5 md:border-t-0 md:border-r"
+              className="bg-white p-4 sm:p-5"
             >
               <div className="flex items-center gap-3">
                 <StaticLayerStatus shown={overlayEntries.length > 0} />
@@ -116,10 +123,27 @@ export function SavedReportInteractiveMap({
                 ))}
               </ul>
             </section>
+            {windZoneLabel && (
+              <section
+                aria-label="Saved wind zone"
+                className="bg-white p-4 sm:p-5"
+              >
+                <h5 className="text-pool-950 font-semibold">Wind zone</h5>
+                <p className="text-pool-900 mt-2 text-sm font-semibold">
+                  <ReportWindZoneValue
+                    category={report.windZone?.category}
+                    label={windZoneLabel}
+                  />
+                </p>
+                <p className="text-pool-600 mt-1 text-xs leading-5">
+                  Proposed pool location
+                </p>
+              </section>
+            )}
             <section
               role="region"
               aria-label="Saved contours"
-              className="border-pool-200 border-t p-4 sm:p-5 md:border-t-0"
+              className="bg-white p-4 sm:p-5"
             >
               <div className="flex items-center gap-3">
                 <StaticLayerStatus
