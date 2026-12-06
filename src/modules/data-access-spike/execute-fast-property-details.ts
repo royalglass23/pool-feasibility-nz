@@ -17,6 +17,7 @@ import type {
   PropertyTerrainAssessment,
   PropertyTerrainGateway,
 } from "@/modules/terrain/property-terrain";
+import type { MappedWindZone } from "@/modules/providers/auckland-wind-zone";
 
 export type DetailedLayerState =
   | "returned"
@@ -45,6 +46,7 @@ export type FastPropertyDetails = {
   constraints: ConstraintLayerCompletion;
   layers: DetailedLayerResult[];
   terrain?: PropertyTerrainAssessment;
+  windZone?: MappedWindZone;
   retrievedAt: string;
   durationMs: number;
   region: string;
@@ -84,8 +86,9 @@ export async function executeFastPropertyDetailsRequest(input: {
   timeoutMs?: number;
   concurrency?: number;
   terrain?: PropertyTerrainGateway;
+  lookupWindZone?: () => Promise<MappedWindZone | undefined>;
 }): Promise<FastPropertyDetailsResponse> {
-  const key = JSON.stringify(input.body);
+  const key = JSON.stringify([input.body, Boolean(input.lookupWindZone)]);
   const existing = inFlightDetailRequests.get(key);
   if (existing) return existing;
   const request = executeFastPropertyDetailsRequestUncoalesced(input);
@@ -105,6 +108,7 @@ async function executeFastPropertyDetailsRequestUncoalesced(input: {
   timeoutMs?: number;
   concurrency?: number;
   terrain?: PropertyTerrainGateway;
+  lookupWindZone?: () => Promise<MappedWindZone | undefined>;
 }): Promise<FastPropertyDetailsResponse> {
   const request = requestSchema.safeParse(input.body);
   if (!request.success) {
@@ -147,11 +151,12 @@ async function executeFastPropertyDetailsRequestUncoalesced(input: {
       );
     }
   }
-  const [terrain] = await Promise.all([
+  const [terrain, windZone] = await Promise.all([
     assessTerrain({
       parcelGeometry: parcelResult?.parcels[0]?.geometry ?? null,
       terrain: input.terrain,
     }),
+    input.lookupWindZone?.(),
     Promise.all(
       Array.from(
         { length: Math.min(concurrency, detailedDatasetKeys.length) },
@@ -185,6 +190,7 @@ async function executeFastPropertyDetailsRequestUncoalesced(input: {
       },
       layers,
       ...(terrain ? { terrain } : {}),
+      ...(windZone ? { windZone } : {}),
       retrievedAt,
       durationMs: Math.round(performance.now() - startedAt),
       region:

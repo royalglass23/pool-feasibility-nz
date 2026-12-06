@@ -184,6 +184,49 @@ function openMapLayers() {
   }
 }
 
+it("shows the selected address wind zone and Council terms outside the layer controls", () => {
+  render(
+    <FastPropertyView
+      onRetry={() => undefined}
+      result={{
+        ...fastResult,
+        detailedChecks: {
+          ...fastResult.detailedChecks!,
+          windZone: {
+            category: "High",
+            retrievedAt: "2026-12-07T00:00:00.000Z",
+          },
+        },
+      }}
+    />,
+  );
+
+  expect(screen.getByText("Wind zone at address: High")).toBeVisible();
+  expect(screen.getByText(/Auckland Council GeoMaps/)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "GeoMaps terms of use" }),
+  ).toHaveAttribute(
+    "href",
+    "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
+  );
+});
+
+it("asks for wind zone verification only after detailed checks load", () => {
+  const onRetry = () => undefined;
+  const { rerender } = render(
+    <FastPropertyView
+      result={{ ...fastResult, detailedChecks: undefined }}
+      onRetry={onRetry}
+    />,
+  );
+
+  expect(screen.queryByText(/Wind zone at address/)).not.toBeInTheDocument();
+  rerender(<FastPropertyView result={fastResult} onRetry={onRetry} />);
+  expect(
+    screen.getByText("Wind zone at address: Verification required"),
+  ).toBeVisible();
+});
+
 it("draws a preliminary suggested route on the property map", async () => {
   const suggestedRoute = {
     type: "LineString" as const,

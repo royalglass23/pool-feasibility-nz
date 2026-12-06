@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildFastPoolGeometry } from "@/modules/data-access-spike/fast-pool-placement";
-import { lookupAucklandWindZone } from "@/modules/providers/auckland-wind-zone";
+import {
+  lookupAucklandWindZone,
+  lookupAucklandWindZoneAtAddress,
+} from "@/modules/providers/auckland-wind-zone";
 
 vi.mock("server-only", () => ({}));
 
@@ -9,6 +12,27 @@ const footprint = buildFastPoolGeometry([174.76, -36.85], 6.5, 3).geometry;
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Auckland Council mapped wind zone lookup", () => {
+  it("requests a category at the selected address point without returning geometry", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ features: [{ attributes: { WINDAREA: "L" } }] }),
+      );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(
+      lookupAucklandWindZoneAtAddress([174.76, -36.85]),
+    ).resolves.toEqual({ category: "Low", retrievedAt: expect.any(String) });
+    const query = fetch.mock.calls[0][1].body as URLSearchParams;
+    expect(Object.fromEntries(query)).toMatchObject({
+      geometry: "174.76,-36.85",
+      geometryType: "esriGeometryPoint",
+      inSR: "4326",
+      outFields: "WINDAREA",
+      returnGeometry: "false",
+    });
+  });
+
   it("interprets duplicate matches with the same code as one wind zone", async () => {
     vi.stubGlobal(
       "fetch",

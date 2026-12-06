@@ -29,6 +29,7 @@ import {
   type PoolShellClearance,
 } from "@/modules/spatial/pool-shell-clearances";
 import {
+  MAPPED_WIND_ZONE_SOURCE,
   POOL_SHELL_CLEARANCE_LIMITATION,
   PRELIMINARY_FEASIBILITY_SCOPE,
 } from "@/modules/reporting/preliminary-feasibility-copy";
@@ -402,6 +403,7 @@ export function FastPropertyView({
       ? mapLayersPreference.open
       : shouldAutoOpenMapLayers;
   const detailedLayers = result.detailedChecks?.layers;
+  const windZone = result.detailedChecks?.windZone;
   const detailedConstraintStatus = result.detailedChecks
     ? (result.detailedChecks.constraints?.status ??
       ((result.detailedChecks.layers ?? []).some(
@@ -1597,6 +1599,33 @@ export function FastPropertyView({
             )}
           </div>
         )}
+        {!routeAdjustmentMode &&
+          result.detailedChecks &&
+          result.resolvedAddress.territorialAuthority === "Auckland" && (
+            <p className="border-pool-200 text-pool-700 border-t bg-white px-4 py-3 text-sm leading-6 sm:px-5">
+              <strong className="text-pool-950 block font-semibold">
+                Wind zone at address:{" "}
+                {windZone?.category ?? "Verification required"}
+              </strong>
+              {windZone ? (
+                <>
+                  Indicative. Confirm wind exposure before design. Source:{" "}
+                  {MAPPED_WIND_ZONE_SOURCE.name} (
+                  <a
+                    className="underline underline-offset-2"
+                    href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {MAPPED_WIND_ZONE_SOURCE.termsLabel}
+                  </a>
+                  ).
+                </>
+              ) : (
+                "The wind zone could not be verified at the mapped address."
+              )}
+            </p>
+          )}
         <section
           hidden={routeAdjustmentMode}
           aria-label="Map layers"
