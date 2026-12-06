@@ -19,6 +19,7 @@ import { buildReportAssessmentSnapshot } from "@/modules/reporting/report-assess
 import { isValidPngMapImageDataUrl } from "@/modules/reporting/map-image";
 import { AUCKLAND_DEM_HOMEOWNER_REPORT_APPROVED } from "@/modules/providers/linz/auckland-dem-source-contract";
 import { aucklandDemReportEligibility } from "@/modules/providers/linz/auckland-dem-report-eligibility";
+import type { lookupAucklandWindZone } from "@/modules/providers/auckland-wind-zone";
 import { assessSelectedPoolTerrain } from "@/modules/terrain/assess-selected-pool-terrain";
 import type {
   PropertyTerrainAssessment,
@@ -126,6 +127,7 @@ export async function buildServerAssessmentSubmission(input: {
   request: BrowserAssessmentSaveRequest;
   snapshot: TrustedAssessmentSnapshot;
   terrainGateway?: PropertyTerrainGateway;
+  windZoneLookup?: typeof lookupAucklandWindZone;
   now?: () => Date;
 }): Promise<PersistedAssessmentSubmission> {
   const { request, snapshot } = input;
@@ -232,6 +234,15 @@ export async function buildServerAssessmentSubmission(input: {
         },
       })
     : undefined;
+  const windZone = boundary.geometry
+    ? await input.windZoneLookup?.(poolGeometry.geometry)
+    : undefined;
+  if (windZone && reportAssessment) {
+    reportAssessment.missingInformation =
+      reportAssessment.missingInformation.filter(
+        ({ id }) => id !== "wind_zone",
+      );
+  }
   return parsePersistedAssessmentSubmission({
     idempotencyKey: snapshot.submissionId,
     homeowner: {
@@ -308,13 +319,24 @@ export async function buildServerAssessmentSubmission(input: {
           reportAssessment?.preliminaryFeasibilityWording ?? warning.text,
         risks: reportAssessment?.risks ?? [],
         actions: reportAssessment?.actions ?? [],
-        missingInformation: reportAssessment?.missingInformation ?? [],
+        missingInformation:
+          reportAssessment?.missingInformation ??
+          (input.windZoneLookup
+            ? [
+                {
+                  id: "wind_zone",
+                  label: "Site wind zone",
+                  status: "unverified",
+                },
+              ]
+            : []),
         limitations: reportAssessment?.limitations ??
           snapshot.fastResult.detailedChecks?.limitations ?? [
             "Detailed official checks have not been loaded.",
           ],
         provenance: reportAssessment?.provenance ?? { datasets: [] },
         placementLayerFindings: warning.placementLayerFindings ?? [],
+        ...(windZone ? { windZone } : {}),
         terrain: reportTerrain(
           terrain,
           constructionEnvelope.geometry,

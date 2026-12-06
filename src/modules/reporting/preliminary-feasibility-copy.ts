@@ -10,6 +10,14 @@ export const PRELIMINARY_FEASIBILITY_REPORT_SCOPE =
 export const PRELIMINARY_FEASIBILITY_REPORT_FOOTER =
   "Preliminary Feasibility Report — indicative desktop screening";
 
+export const MAPPED_WIND_ZONE_SOURCE = {
+  name: "Auckland Council GeoMaps",
+  termsLabel: "GeoMaps terms of use",
+  termsUrl:
+    "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
+  note: "Indicative for the proposed pool location. Confirm wind exposure before design.",
+} as const;
+
 export const PRELIMINARY_FEASIBILITY_READING_GUIDE = {
   title: "How this assessment works",
   summary:

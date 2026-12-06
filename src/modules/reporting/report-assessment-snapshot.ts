@@ -124,7 +124,7 @@ export const reportAssessmentSnapshotSchema = z
       .max(3),
     missingInformation: z
       .array(z.object({ label: shortText }).strict())
-      .max(12),
+      .max(13),
     limitations: z.array(longText).min(1).max(8),
     provenance: z
       .object({

@@ -26,6 +26,29 @@ function buildReport(
 }
 
 describe("canonical homeowner feasibility report", () => {
+  it.each(["homeowner", "pool_builder"] as const)(
+    "credits the mapped wind zone in the %s PDF",
+    (reportAudience) => {
+      const report = buildReport((submission) => {
+        submission.report.reportData.reportAudience = reportAudience;
+        submission.report.reportData.windZone = {
+          category: "High",
+          retrievedAt: createdAt,
+        };
+      });
+      const doc = new DOMParser().parseFromString(
+        renderCanonicalPreliminaryReportHtml(report),
+        "text/html",
+      );
+      const windZone = doc.querySelector(".report-wind-zone");
+      expect(windZone?.textContent).toContain("Mapped wind zone: High");
+      expect(windZone?.textContent).toContain("Auckland Council GeoMaps");
+      expect(windZone?.querySelector("a")?.getAttribute("href")).toBe(
+        "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
+      );
+    },
+  );
+
   it("uses persisted layout identity and preserves a neutral historical fallback", () => {
     const named = buildReport();
     const historical = buildReport((submission) => {
@@ -587,15 +610,22 @@ describe("canonical homeowner feasibility report", () => {
           label: "Confirm driveway clearance onsite",
           status: "unverified",
         },
+        {
+          id: "wind_zone",
+          label: "Site wind zone",
+          status: "unverified",
+        },
       ];
     });
     const html = renderCanonicalPreliminaryReportHtml(report);
-    const pageThree = new DOMParser()
+    const pages = new DOMParser()
       .parseFromString(html, "text/html")
-      .querySelectorAll(".page")[2];
+      .querySelectorAll(".page");
+    const pageThree = pages[2];
     expect(report.missingInformation.map((item) => item.label)).toEqual([
       "Current title and registered easements",
       "Confirm driveway clearance onsite",
+      "Site wind zone",
     ]);
     expect(report.laterVerification).toContain(
       "Geotechnical and groundwater conditions",
@@ -612,6 +642,12 @@ describe("canonical homeowner feasibility report", () => {
     ]);
     expect(pageThree?.textContent).not.toContain(
       "Confirm driveway clearance onsite",
+    );
+    expect(pages[1]?.querySelector(".needs-checking")?.textContent).toContain(
+      "Site wind zone",
+    );
+    expect(renderCanonicalPreliminaryReportHtml(buildReport())).not.toContain(
+      "Site wind zone",
     );
   });
 

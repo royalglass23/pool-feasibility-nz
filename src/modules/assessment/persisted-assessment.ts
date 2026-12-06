@@ -294,6 +294,19 @@ const reportData = z.object({
   limitations: z.array(z.string().max(2_000)).max(50),
   provenance: z.object({ datasets: z.array(reportDataset).max(50) }),
   placementLayerFindings: z.array(placementLayerFinding).max(50).optional(),
+  windZone: z
+    .object({
+      category: z.enum([
+        "Low",
+        "Medium",
+        "High",
+        "Very high",
+        "Extra high",
+        "Specific engineering design",
+      ]),
+      retrievedAt: isoDateTime,
+    })
+    .optional(),
   terrain: reportTerrain.optional(),
   assessmentSnapshot: reportAssessmentSnapshotSchema.nullable().optional(),
   constructability: constructabilitySnapshotSchema.optional(),

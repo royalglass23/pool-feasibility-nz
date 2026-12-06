@@ -23,6 +23,32 @@ afterEach(() => {
 const delivery = { homeowner: "sent", internal_test_report: "sent" } as const;
 
 describe("saved report views", () => {
+  it("shows the mapped wind zone with the Council terms in the overview", () => {
+    const report = buildTestPreliminaryReport();
+    report.windZone = {
+      category: "High",
+      retrievedAt: "2026-12-07T00:00:00.000Z",
+    };
+    render(
+      <HomeownerFeasibilityReportView
+        report={report}
+        delivery={delivery}
+        onBack={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("Mapped wind zone: High")).toBeInTheDocument();
+    expect(
+      screen.getByText("Auckland Council GeoMaps", { exact: false }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "GeoMaps terms of use" }),
+    ).toHaveAttribute(
+      "href",
+      "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
+    );
+  });
+
   it("does not reposition the shared report view by default", () => {
     render(
       <HomeownerFeasibilityReportView

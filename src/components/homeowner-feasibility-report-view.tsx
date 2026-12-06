@@ -17,6 +17,7 @@ import {
   type ReportConstructabilitySection,
 } from "@/modules/reporting/preliminary-report-presentation";
 import {
+  MAPPED_WIND_ZONE_SOURCE,
   PRELIMINARY_FEASIBILITY_READING_GUIDE,
   PRELIMINARY_FEASIBILITY_SCOPE,
 } from "@/modules/reporting/preliminary-feasibility-copy";
@@ -218,6 +219,25 @@ export function HomeownerFeasibilityReportView({
             <strong>Preliminary feasibility only.</strong>{" "}
             {PRELIMINARY_FEASIBILITY_SCOPE}
           </section>
+
+          {report.windZone && (
+            <p className="text-pool-700 text-sm leading-6">
+              <strong className="text-pool-950 block">
+                Mapped wind zone: {report.windZone.category}
+              </strong>
+              {MAPPED_WIND_ZONE_SOURCE.note} Source:{" "}
+              {MAPPED_WIND_ZONE_SOURCE.name} (
+              <a
+                className="underline underline-offset-2"
+                href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {MAPPED_WIND_ZONE_SOURCE.termsLabel}
+              </a>
+              ).
+            </p>
+          )}
 
           <section aria-labelledby="at-a-glance-heading">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">

@@ -69,6 +69,7 @@ export type SavedPreliminaryReport = {
   risks: PersistedAssessmentSubmission["report"]["reportData"]["risks"];
   actions: PersistedAssessmentSubmission["report"]["reportData"]["actions"];
   missingInformation: PersistedAssessmentSubmission["report"]["reportData"]["missingInformation"];
+  windZone?: PersistedAssessmentSubmission["report"]["reportData"]["windZone"];
   terrain:
     PersistedAssessmentSubmission["report"]["reportData"]["terrain"] | null;
   constructability:
@@ -254,6 +255,7 @@ export function buildSavedPreliminaryReport({
     risks: reportData.risks,
     actions: reportData.actions,
     missingInformation: reportData.missingInformation,
+    ...(reportData.windZone ? { windZone: reportData.windZone } : {}),
     terrain: reportData.terrain ?? null,
     constructability: reportData.constructability ?? {
       version: 0,

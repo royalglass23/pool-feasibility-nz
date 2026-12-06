@@ -16,6 +16,7 @@ import {
   type ReportMapLegendEntry,
 } from "@/modules/reporting/preliminary-report-presentation";
 import {
+  MAPPED_WIND_ZONE_SOURCE,
   POOL_SHELL_CLEARANCE_LIMITATION,
   PRELIMINARY_FEASIBILITY_REPORT_FOOTER,
 } from "@/modules/reporting/preliminary-feasibility-copy";
@@ -67,10 +68,20 @@ export function renderCanonicalPreliminaryReportHtml(
     .filter((item) => item.status !== "unknown")
     .map((item) => renderAssessment(item, esc))
     .join("");
-  const needsChecking = assessments
-    .filter((item) => item.status === "unknown")
-    .map((item) => `<li><strong>${esc(item.title)}</strong></li>`)
+  const unverifiedWindZone = report.missingInformation.find(
+    ({ id }) => id === "wind_zone",
+  );
+  const needsChecking = [
+    ...assessments
+      .filter((item) => item.status === "unknown")
+      .map((item) => item.title),
+    ...(unverifiedWindZone ? [unverifiedWindZone.label] : []),
+  ]
+    .map((title) => `<li><strong>${esc(title)}</strong></li>`)
     .join("");
+  const mappedWindZone = report.windZone
+    ? `<p class="report-wind-zone"><strong>Mapped wind zone: ${esc(report.windZone.category)}</strong><br>${esc(MAPPED_WIND_ZONE_SOURCE.note)} Source: ${esc(MAPPED_WIND_ZONE_SOURCE.name)} (<a href="${esc(MAPPED_WIND_ZONE_SOURCE.termsUrl)}">${esc(MAPPED_WIND_ZONE_SOURCE.termsLabel)}</a>).</p>`
+    : "";
   const constructabilitySections =
     audiencePresentation.showTechnicalConstructability
       ? reportConstructabilitySections(report)
@@ -254,6 +265,8 @@ export function renderCanonicalPreliminaryReportHtml(
     .recommended-stage{margin-top:3mm;padding:4mm 5mm;background:var(--report-ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:5mm}
     .recommended-stage h2{font-size:12pt}
     .recommended-stage strong{font-size:12pt;text-align:right}
+    .report-wind-zone{margin-top:3mm;color:var(--report-muted)}
+    .report-wind-zone a{color:var(--report-blue)}
     .page-three-grid{margin-top:5mm;display:grid;grid-template-columns:100mm minmax(0,1fr);gap:5mm;align-items:start}
     .plain-section{border-top:.4mm solid var(--report-ink);padding-top:2.5mm}
     .plain-section ul{margin:2mm 0 0;padding-left:4mm}
@@ -315,6 +328,7 @@ export function renderCanonicalPreliminaryReportHtml(
   <section class="page">
     ${continuationHeader()}
     <section class="recommended-stage"><h2>Recommended next stage</h2><strong>${esc(report.overall.recommendedStage)}</strong></section>
+    ${mappedWindZone}
     ${
       audiencePresentation.showDetailedSources
         ? `<div class="page-three-grid">
