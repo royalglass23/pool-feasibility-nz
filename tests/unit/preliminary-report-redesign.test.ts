@@ -27,7 +27,7 @@ function buildReport(
 
 describe("canonical homeowner feasibility report", () => {
   it.each(["homeowner", "pool_builder"] as const)(
-    "credits the mapped wind zone in the %s PDF",
+    "shows the mapped wind zone in the %s PDF summary and page-two checks",
     (reportAudience) => {
       const report = buildReport((submission) => {
         submission.report.reportData.reportAudience = reportAudience;
@@ -40,12 +40,20 @@ describe("canonical homeowner feasibility report", () => {
         renderCanonicalPreliminaryReportHtml(report),
         "text/html",
       );
-      const windZone = doc.querySelector(".report-wind-zone");
-      expect(windZone?.textContent).toContain("Mapped wind zone: High");
+      const pages = doc.querySelectorAll(".page");
+      expect(pages[0]?.querySelector(".glance-wind-zone")?.textContent).toMatch(
+        /Wind zone\s*High/,
+      );
+      const windZone = pages[1]?.querySelector(
+        ".assessment-card.report-wind-zone",
+      );
+      expect(windZone?.querySelector("h2")?.textContent).toBe("Wind zone");
+      expect(windZone?.textContent).toContain("High");
       expect(windZone?.textContent).toContain("Auckland Council GeoMaps");
       expect(windZone?.querySelector("a")?.getAttribute("href")).toBe(
         "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
       );
+      expect(pages[2]?.querySelector(".report-wind-zone")).toBeNull();
     },
   );
 
@@ -645,6 +653,9 @@ describe("canonical homeowner feasibility report", () => {
     );
     expect(pages[1]?.querySelector(".needs-checking")?.textContent).toContain(
       "Site wind zone",
+    );
+    expect(pages[0]?.querySelector(".glance-wind-zone")?.textContent).toMatch(
+      /Wind zone\s*Verification required/,
     );
     expect(renderCanonicalPreliminaryReportHtml(buildReport())).not.toContain(
       "Site wind zone",

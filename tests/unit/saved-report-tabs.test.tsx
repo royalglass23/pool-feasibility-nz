@@ -23,7 +23,7 @@ afterEach(() => {
 const delivery = { homeowner: "sent", internal_test_report: "sent" } as const;
 
 describe("saved report views", () => {
-  it("shows the mapped wind zone with the Council terms in the overview", () => {
+  it("shows the mapped wind zone and Council terms inside At a glance", () => {
     const report = buildTestPreliminaryReport();
     report.windZone = {
       category: "High",
@@ -37,17 +37,69 @@ describe("saved report views", () => {
       />,
     );
 
-    expect(screen.getByText("Mapped wind zone: High")).toBeInTheDocument();
+    const glance = within(screen.getByRole("region", { name: "At a glance" }));
+    expect(glance.getByText("Wind zone").tagName).toBe("DT");
+    expect(glance.getByText("High").closest("dd")).not.toBeNull();
     expect(
-      screen.getByText("Auckland Council GeoMaps", { exact: false }),
+      glance.getByText("Auckland Council GeoMaps", { exact: false }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "GeoMaps terms of use" }),
+      glance.getByRole("link", { name: "GeoMaps terms of use" }),
     ).toHaveAttribute(
       "href",
       "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
     );
   });
+
+  it.each(["homeowner", "pool_builder"] as const)(
+    "shows the saved wind zone next to overlays and below Pool fit for %s",
+    async (reportAudience) => {
+      const user = userEvent.setup();
+      render(
+        <HomeownerFeasibilityReportView
+          report={buildTestPreliminaryReport({
+            reportAudience,
+            windZone: {
+              category: "Medium",
+              retrievedAt: "2026-12-07T00:00:00.000Z",
+            },
+          })}
+          delivery={delivery}
+          onBack={() => undefined}
+        />,
+      );
+
+      await user.click(screen.getByRole("tab", { name: "Property findings" }));
+      const tile = screen.getByRole("region", { name: "Saved wind zone" });
+      expect(tile.parentElement).toHaveClass("lg:grid-cols-4");
+      expect(tile.previousElementSibling).toHaveAttribute(
+        "aria-label",
+        "Saved assessment overlays",
+      );
+      expect(tile.nextElementSibling).toHaveAttribute(
+        "aria-label",
+        "Saved contours",
+      );
+      expect(within(tile).getByText("Medium")).toBeVisible();
+      expect(tile.querySelector('[aria-hidden="true"]')).toHaveStyle({
+        backgroundColor: "#8FBEB8",
+      });
+      expect(within(tile).queryByRole("checkbox")).not.toBeInTheDocument();
+
+      const assessment = within(
+        screen.getByRole("region", { name: "Site assessment" }),
+      );
+      const windRow = assessment
+        .getByRole("heading", { name: "Wind zone" })
+        .closest("article");
+      expect(windRow?.previousElementSibling).toHaveTextContent("Pool fit");
+      expect(windRow?.nextElementSibling).toHaveTextContent(
+        "Water & wastewater",
+      );
+      expect(windRow).toHaveTextContent("Medium");
+      expect(windRow).toHaveTextContent("Confirm wind exposure before design");
+    },
+  );
 
   it("does not reposition the shared report view by default", () => {
     render(

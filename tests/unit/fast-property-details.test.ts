@@ -38,6 +38,36 @@ const terrainSource = {
 } satisfies DatasetEvidence;
 
 describe("executeFastPropertyDetailsRequest", () => {
+  it.each([true, false])(
+    "keeps wind zone advisory when a lookup returns a category: %s",
+    async (hasCategory) => {
+      const windZone = {
+        category: "Low" as const,
+        retrievedAt: "2026-12-07T00:00:00.000Z",
+      };
+      const lookupWindZone = vi
+        .fn()
+        .mockResolvedValue(hasCategory ? windZone : undefined);
+      const response = await executeFastPropertyDetailsRequest({
+        body: {
+          mode: "detailed",
+          addressId: "2359811",
+          coordinates: [174.607906917203, -36.8602038189915],
+        },
+        gateway: createDataAccessGateway(),
+        lookupWindZone,
+      });
+
+      expect(response.ok).toBe(true);
+      if (!response.ok) return;
+      expect(lookupWindZone).toHaveBeenCalledOnce();
+      expect(response.data.windZone).toEqual(
+        hasCategory ? windZone : undefined,
+      );
+      expect(response.data.constraints.status).toBe("complete");
+    },
+  );
+
   it("assesses terrain across the mapped parcel without a pool placement", async () => {
     const assessParcel = vi.fn(async () => ({
       status: "measured" as const,

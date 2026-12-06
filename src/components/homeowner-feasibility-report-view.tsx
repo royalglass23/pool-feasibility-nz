@@ -1,6 +1,14 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { ReportWindZoneValue } from "@/components/report-wind-zone-value";
 import { SavedReportInteractiveMap } from "@/components/saved-report-interactive-map";
 import type { ReportDeliveryState } from "@/modules/reporting/report-delivery-policy";
 import { type SavedPreliminaryReport } from "@/modules/reporting/preliminary-report";
@@ -14,6 +22,7 @@ import {
 import {
   formatReportGeneratedAt,
   reportConstructabilitySections,
+  reportWindZoneLabel,
   type ReportConstructabilitySection,
 } from "@/modules/reporting/preliminary-report-presentation";
 import {
@@ -56,6 +65,7 @@ export function HomeownerFeasibilityReportView({
     report.reportAudience,
   );
   const constructabilitySections = reportConstructabilitySections(report);
+  const windZoneLabel = reportWindZoneLabel(report);
   const criticalRisks = report.risks.filter(
     (risk) =>
       (risk.severity === "high" || risk.specialistReviewRequired) &&
@@ -220,25 +230,6 @@ export function HomeownerFeasibilityReportView({
             {PRELIMINARY_FEASIBILITY_SCOPE}
           </section>
 
-          {report.windZone && (
-            <p className="text-pool-700 text-sm leading-6">
-              <strong className="text-pool-950 block">
-                Mapped wind zone: {report.windZone.category}
-              </strong>
-              {MAPPED_WIND_ZONE_SOURCE.note} Source:{" "}
-              {MAPPED_WIND_ZONE_SOURCE.name} (
-              <a
-                className="underline underline-offset-2"
-                href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {MAPPED_WIND_ZONE_SOURCE.termsLabel}
-              </a>
-              ).
-            </p>
-          )}
-
           <section aria-labelledby="at-a-glance-heading">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <h3
@@ -257,7 +248,7 @@ export function HomeownerFeasibilityReportView({
                 return (
                   <div
                     key={id}
-                    className="border-pool-200 flex min-h-14 items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0 sm:[&:nth-child(odd)]:border-r sm:[&:nth-last-child(-n+2)]:border-b-0"
+                    className={`border-pool-200 flex min-h-14 items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0 sm:[&:nth-child(odd)]:border-r ${windZoneLabel ? "" : "sm:[&:nth-last-child(-n+2)]:border-b-0"}`}
                   >
                     <dt className="text-pool-900 font-semibold">
                       {item.title}
@@ -270,6 +261,32 @@ export function HomeownerFeasibilityReportView({
                   </div>
                 );
               })}
+              {windZoneLabel && (
+                <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:col-span-2">
+                  <dt className="text-pool-900 font-semibold">Wind zone</dt>
+                  <dd className="text-pool-900 flex items-center justify-end gap-2 text-right text-sm font-bold">
+                    <ReportWindZoneValue
+                      category={report.windZone?.category}
+                      label={windZoneLabel}
+                    />
+                  </dd>
+                  {report.windZone && (
+                    <dd className="text-pool-700 col-span-2 text-sm leading-6">
+                      {MAPPED_WIND_ZONE_SOURCE.note} Source:{" "}
+                      {MAPPED_WIND_ZONE_SOURCE.name} (
+                      <a
+                        className="underline underline-offset-2"
+                        href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {MAPPED_WIND_ZONE_SOURCE.termsLabel}
+                      </a>
+                      ).
+                    </dd>
+                  )}
+                </div>
+              )}
             </dl>
           </section>
 
@@ -355,10 +372,29 @@ export function HomeownerFeasibilityReportView({
             </p>
             <div className="divide-pool-200 border-pool-200 mt-5 divide-y border-y">
               {audiencePresentation.assessmentIds.map((id) => (
-                <AssessmentSection
-                  key={id}
-                  assessment={report.assessments[id]}
-                />
+                <Fragment key={id}>
+                  <AssessmentSection assessment={report.assessments[id]} />
+                  {id === "pool_fit" && windZoneLabel && (
+                    <article className="grid gap-3 py-5 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
+                      <div>
+                        <h4 className="text-pool-950 font-semibold">
+                          Wind zone
+                        </h4>
+                        <p className="text-pool-900 mt-1 text-sm font-bold">
+                          <ReportWindZoneValue
+                            category={report.windZone?.category}
+                            label={windZoneLabel}
+                          />
+                        </p>
+                      </div>
+                      <p className="text-pool-700 max-w-3xl text-sm leading-6">
+                        {report.windZone
+                          ? MAPPED_WIND_ZONE_SOURCE.note
+                          : "Confirm wind exposure at the proposed pool location before design."}
+                      </p>
+                    </article>
+                  )}
+                </Fragment>
               ))}
             </div>
           </section>

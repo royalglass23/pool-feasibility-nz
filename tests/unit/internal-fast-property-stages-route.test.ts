@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const loadFastPropertyStages = vi.hoisted(() => vi.fn());
 const executeFastPropertyDetailsRequest = vi.hoisted(() => vi.fn());
+const lookupAucklandWindZoneAtAddress = vi.hoisted(() => vi.fn());
 const verifyAssessmentSnapshot = vi.hoisted(() => vi.fn());
 const assertSnapshotAddressMatches = vi.hoisted(() => vi.fn());
 const refreshAssessmentSnapshot = vi.hoisted(() => vi.fn());
@@ -42,6 +43,9 @@ vi.mock("@/modules/data-access-spike/execute-fast-property-details", () => ({
 vi.mock("@/modules/providers/official-gis-gateway", () => ({
   OfficialGisGateway: vi.fn(),
 }));
+vi.mock("@/modules/providers/auckland-wind-zone", () => ({
+  lookupAucklandWindZoneAtAddress,
+}));
 vi.mock("@/modules/assessment/assessment-snapshot", () => ({
   assertSnapshotAddressMatches,
   AssessmentSnapshotValidationError,
@@ -61,6 +65,7 @@ import { POST as POST_PUBLIC } from "@/app/api/public/property-check/stages/rout
 afterEach(() => {
   loadFastPropertyStages.mockReset();
   executeFastPropertyDetailsRequest.mockReset();
+  lookupAucklandWindZoneAtAddress.mockReset();
   verifyAssessmentSnapshot.mockReset();
   assertSnapshotAddressMatches.mockReset();
   refreshAssessmentSnapshot.mockReset();
@@ -70,6 +75,53 @@ afterEach(() => {
 });
 
 describe("POST /api/internal/fast-property-view/stages", () => {
+  it.each(["Auckland", "Wellington"])(
+    "only queries Auckland wind zone at the signed address point for %s",
+    async (territorialAuthority) => {
+      const windZone = {
+        category: "Low",
+        retrievedAt: "2026-12-07T00:00:00.000Z",
+      };
+      const resolvedAddress = { ...selectedAddressPoint, territorialAuthority };
+      const snapshot = {
+        submissionId: "snapshot-id",
+        fastResult: { resolvedAddress },
+        expiresAt: Date.now() + 60_000,
+      };
+      const isAuckland = territorialAuthority === "Auckland";
+      verifyAssessmentSnapshot.mockReturnValue(snapshot);
+      enforcePublicPropertyStageRateLimit.mockResolvedValue(null);
+      lookupAucklandWindZoneAtAddress.mockResolvedValue(windZone);
+      executeFastPropertyDetailsRequest.mockImplementation(
+        async ({ lookupWindZone }) => ({
+          ok: true,
+          status: 200,
+          data: { status: "complete", windZone: await lookupWindZone?.() },
+        }),
+      );
+      refreshAssessmentSnapshot.mockReturnValue("refreshed-snapshot");
+
+      const response = await POST_PUBLIC(
+        new Request("https://pool.example/api/public/property-check/stages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...selectedAddressPoint,
+            mode: "detailed",
+            assessmentSnapshot: "s".repeat(2_000),
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const { data } = await response.json();
+      expect(data.windZone).toEqual(isAuckland ? windZone : undefined);
+      expect(lookupAucklandWindZoneAtAddress.mock.calls).toEqual(
+        isAuckland ? [[resolvedAddress.coordinates]] : [],
+      );
+    },
+  );
+
   it("locks an accepted depth into the refreshed detailed snapshot", async () => {
     const snapshot = {
       submissionId: "snapshot-id",

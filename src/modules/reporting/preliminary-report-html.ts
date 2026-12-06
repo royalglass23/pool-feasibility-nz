@@ -12,6 +12,7 @@ import {
   reportConstructabilitySections,
   reportMapLegend,
   reportPoolShellClearances,
+  reportWindZoneLabel,
   type ReportConstructabilitySection,
   type ReportMapLegendEntry,
 } from "@/modules/reporting/preliminary-report-presentation";
@@ -19,6 +20,7 @@ import {
   MAPPED_WIND_ZONE_SOURCE,
   POOL_SHELL_CLEARANCE_LIMITATION,
   PRELIMINARY_FEASIBILITY_REPORT_FOOTER,
+  WIND_ZONE_COLOURS,
 } from "@/modules/reporting/preliminary-feasibility-copy";
 import { escapeHtml } from "@/shared/html/escape-html";
 import { reportAudiencePresentation } from "@/modules/reporting/report-audience-presentation";
@@ -55,6 +57,13 @@ export function renderCanonicalPreliminaryReportHtml(
   const assessments = audiencePresentation.assessmentIds.map(
     (id) => report.assessments[id],
   );
+  const windZoneLabel = reportWindZoneLabel(report);
+  const windZoneSwatch = report.windZone
+    ? `<span aria-hidden="true" class="wind-zone-swatch" style="background-color:${esc(WIND_ZONE_COLOURS[report.windZone.category])}"></span>`
+    : "";
+  const windZoneValue = windZoneLabel
+    ? `<strong class="wind-zone-value">${windZoneSwatch}${esc(windZoneLabel)}</strong>`
+    : "";
   const glance = assessments
     .map(
       (item) => `
@@ -80,7 +89,7 @@ export function renderCanonicalPreliminaryReportHtml(
     .map((title) => `<li><strong>${esc(title)}</strong></li>`)
     .join("");
   const mappedWindZone = report.windZone
-    ? `<p class="report-wind-zone"><strong>Mapped wind zone: ${esc(report.windZone.category)}</strong><br>${esc(MAPPED_WIND_ZONE_SOURCE.note)} Source: ${esc(MAPPED_WIND_ZONE_SOURCE.name)} (<a href="${esc(MAPPED_WIND_ZONE_SOURCE.termsUrl)}">${esc(MAPPED_WIND_ZONE_SOURCE.termsLabel)}</a>).</p>`
+    ? `<article class="assessment-card report-wind-zone"><header><h2>Wind zone</h2>${windZoneValue}</header><p>${esc(MAPPED_WIND_ZONE_SOURCE.note)} Source: ${esc(MAPPED_WIND_ZONE_SOURCE.name)} (<a href="${esc(MAPPED_WIND_ZONE_SOURCE.termsUrl)}">${esc(MAPPED_WIND_ZONE_SOURCE.termsLabel)}</a>).</p></article>`
     : "";
   const constructabilitySections =
     audiencePresentation.showTechnicalConstructability
@@ -197,8 +206,11 @@ export function renderCanonicalPreliminaryReportHtml(
     .glance-grid{display:grid;grid-template-columns:1fr 1fr;border:.25mm solid var(--report-border);border-radius:var(--radius);overflow:hidden}
     .glance-row{min-height:10mm;padding:2mm 3mm;display:flex;align-items:center;justify-content:space-between;gap:3mm;border-bottom:.25mm solid var(--report-border)}
     .glance-row:nth-child(odd){border-right:.25mm solid var(--report-border)}
-    .glance-row:nth-last-child(-n+2){border-bottom:0}
+    .glance-grid:not(.with-wind-zone) .glance-row:nth-last-child(-n+2){border-bottom:0}
+    .glance-row.glance-wind-zone{grid-column:1/-1;border-bottom:0;border-right:0}
     .glance-row>span{font-size:8pt;font-weight:700}
+    .wind-zone-value{display:inline-flex;align-items:center;gap:1.5mm;font-size:8pt;text-align:right}
+    .wind-zone-swatch{width:2.8mm;height:2.8mm;flex:none;border:.2mm solid var(--report-border);border-radius:.5mm}
     .status-text{font-size:8pt;color:var(--state-ink);text-align:right}
     .map-layout{display:block;height:116mm;background:#dce5e9}
     .map-visual{display:flex;min-width:0;height:80mm;min-height:0;background:#dce5e9}
@@ -265,7 +277,7 @@ export function renderCanonicalPreliminaryReportHtml(
     .recommended-stage{margin-top:3mm;padding:4mm 5mm;background:var(--report-ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:5mm}
     .recommended-stage h2{font-size:12pt}
     .recommended-stage strong{font-size:12pt;text-align:right}
-    .report-wind-zone{margin-top:3mm;color:var(--report-muted)}
+    .report-wind-zone{margin-top:1.5mm}
     .report-wind-zone a{color:var(--report-blue)}
     .page-three-grid{margin-top:5mm;display:grid;grid-template-columns:100mm minmax(0,1fr);gap:5mm;align-items:start}
     .plain-section{border-top:.4mm solid var(--report-ink);padding-top:2.5mm}
@@ -304,7 +316,7 @@ export function renderCanonicalPreliminaryReportHtml(
     </section>
     <p class="scope-note"><strong>Preliminary assessment only.</strong> Confirm property boundaries, services, site levels and approval requirements before design or construction.</p>
     <div class="section-heading"><h2 class="primary-section-title">At a glance</h2><span>Status is shown by colour and description</span></div>
-    <div class="glance-grid">${glance}</div>
+    <div class="glance-grid${windZoneValue ? " with-wind-zone" : ""}">${glance}${windZoneValue ? `<div class="glance-row glance-wind-zone"><span>Wind zone</span>${windZoneValue}</div>` : ""}</div>
     <figure class="summary-map">
       <div class="map-layout">
         <div class="map-visual"><img class="map" src="${report.mapImageDataUrl}" alt="Aerial overview showing the mapped property and proposed pool"></div>
@@ -320,6 +332,7 @@ export function renderCanonicalPreliminaryReportHtml(
     <h2 class="page-section-title">What we checked</h2>
     <p class="assessment-intro">These findings use the mapped information saved with this report. Distances and boundaries are indicative, not surveyed.</p>
     ${assessmentCards ? `<div class="assessment-grid">${assessmentCards}</div>` : ""}
+    ${mappedWindZone}
     ${constructabilitySections ? `<section class="constructability"><h2>Site constructability</h2><div class="constructability-grid">${constructabilitySections}</div></section>` : ""}
     ${needsChecking || keyFindings ? `<div class="page-two-bottom">${needsChecking ? `<section class="needs-checking"><h2>Still needs checking</h2><ul>${needsChecking}</ul></section>` : ""}${keyFindings ? `<section class="later"><h2>Key findings</h2><ul>${keyFindings}</ul></section>` : ""}</div>` : ""}
     ${footer(2)}
@@ -328,7 +341,6 @@ export function renderCanonicalPreliminaryReportHtml(
   <section class="page">
     ${continuationHeader()}
     <section class="recommended-stage"><h2>Recommended next stage</h2><strong>${esc(report.overall.recommendedStage)}</strong></section>
-    ${mappedWindZone}
     ${
       audiencePresentation.showDetailedSources
         ? `<div class="page-three-grid">

@@ -8,6 +8,7 @@ import {
   verifyAssessmentSnapshot,
 } from "@/modules/assessment/assessment-snapshot";
 import { OfficialGisGateway } from "@/modules/providers/official-gis-gateway";
+import { lookupAucklandWindZoneAtAddress } from "@/modules/providers/auckland-wind-zone";
 import { createAucklandPropertyTerrainGateway } from "@/modules/providers/linz/auckland-property-terrain-gateway";
 import {
   apiErrorResponse,
@@ -165,6 +166,7 @@ export async function handleFastPropertyStagesRequest(
     if (denied) return denied;
   }
   const gateway = new OfficialGisGateway({ timeoutMs: providerTimeoutMs() });
+  const resolvedAddress = snapshot.fastResult.resolvedAddress;
   const requestBody = {
     addressId: parsed.data.addressId,
     coordinates: parsed.data.coordinates,
@@ -176,6 +178,12 @@ export async function handleFastPropertyStagesRequest(
           gateway,
           terrain: createAucklandPropertyTerrainGateway(),
           timeoutMs: providerTimeoutMs(),
+          ...(resolvedAddress?.territorialAuthority === "Auckland"
+            ? {
+                lookupWindZone: () =>
+                  lookupAucklandWindZoneAtAddress(resolvedAddress.coordinates),
+              }
+            : {}),
         })
       : await executeFastPropertyStagesRequest({
           body: requestBody,

@@ -184,6 +184,63 @@ function openMapLayers() {
   }
 }
 
+it("shows the colour-coded wind zone between slope shading and contours", () => {
+  render(
+    <FastPropertyView
+      onRetry={() => undefined}
+      result={{
+        ...fastResult,
+        detailedChecks: {
+          ...fastResult.detailedChecks!,
+          windZone: {
+            category: "High",
+            retrievedAt: "2026-12-07T00:00:00.000Z",
+          },
+        },
+      }}
+    />,
+  );
+
+  openMapLayers();
+  const tile = screen.getByTestId("map-layer-wind-zone");
+  expect(
+    Array.from(tile.parentElement!.children).map((child) =>
+      child.getAttribute("data-testid"),
+    ),
+  ).toEqual([
+    "map-layer-clearances",
+    "map-layer-slope",
+    "map-layer-wind-zone",
+    "map-layer-contours",
+  ]);
+  expect(screen.getByText("Wind zone")).toBeVisible();
+  expect(screen.getByText("High")).toBeVisible();
+  expect(tile.querySelector('[aria-hidden="true"]')).toHaveStyle({
+    backgroundColor: "#C3DC9D",
+  });
+  expect(
+    screen.queryByText(/Auckland Council GeoMaps/),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "GeoMaps terms of use" }),
+  ).not.toBeInTheDocument();
+});
+
+it("asks for wind zone verification only after detailed checks load", () => {
+  const onRetry = () => undefined;
+  const { rerender } = render(
+    <FastPropertyView
+      result={{ ...fastResult, detailedChecks: undefined }}
+      onRetry={onRetry}
+    />,
+  );
+
+  expect(screen.queryByTestId("map-layer-wind-zone")).not.toBeInTheDocument();
+  rerender(<FastPropertyView result={fastResult} onRetry={onRetry} />);
+  openMapLayers();
+  expect(screen.getByText("Verification required")).toBeVisible();
+});
+
 it("draws a preliminary suggested route on the property map", async () => {
   const suggestedRoute = {
     type: "LineString" as const,

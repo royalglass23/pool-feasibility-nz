@@ -7,7 +7,7 @@ import { fetchProviderBody } from "@/shared/http/provider-runtime";
 const WIND_AREA_QUERY =
   "https://mapspublic.aucklandcouncil.govt.nz/arcgis/rest/services/LiveMaps/DevelopmentRestrictions/MapServer/9/query";
 
-type ReportWindZone = NonNullable<
+export type MappedWindZone = NonNullable<
   PersistedAssessmentSubmission["report"]["reportData"]["windZone"]
 >;
 
@@ -18,7 +18,7 @@ const CATEGORIES = {
   VH: "Very high",
   EH: "Extra high",
   SED: "Specific engineering design",
-} as const satisfies Record<string, ReportWindZone["category"]>;
+} as const satisfies Record<string, MappedWindZone["category"]>;
 
 const windAreaResponse = z.object({
   error: z.never().optional(),
@@ -36,14 +36,29 @@ const windAreaResponse = z.object({
 
 export async function lookupAucklandWindZone(
   footprint: Polygon,
-): Promise<ReportWindZone | undefined> {
+): Promise<MappedWindZone | undefined> {
   // The proposed pool shell has a single GeoJSON exterior ring. Esri expects it clockwise.
-  const geometry = { rings: [footprint.coordinates[0].toReversed()] };
+  return queryAucklandWindZone(
+    JSON.stringify({ rings: [footprint.coordinates[0].toReversed()] }),
+    "esriGeometryPolygon",
+  );
+}
+
+export async function lookupAucklandWindZoneAtAddress(
+  coordinates: readonly [longitude: number, latitude: number],
+): Promise<MappedWindZone | undefined> {
+  return queryAucklandWindZone(coordinates.join(","), "esriGeometryPoint");
+}
+
+async function queryAucklandWindZone(
+  geometry: string,
+  geometryType: "esriGeometryPoint" | "esriGeometryPolygon",
+): Promise<MappedWindZone | undefined> {
   const body = new URLSearchParams({
     f: "json",
     where: "RECORDSTATUS = 'Current' AND VALIDATIONSTATE = 3",
-    geometry: JSON.stringify(geometry),
-    geometryType: "esriGeometryPolygon",
+    geometry,
+    geometryType,
     inSR: "4326",
     spatialRel: "esriSpatialRelIntersects",
     outFields: "WINDAREA",
