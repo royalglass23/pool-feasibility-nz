@@ -14,12 +14,14 @@ import {
 import {
   formatReportGeneratedAt,
   reportConstructabilitySections,
+  reportWindZoneLabel,
   type ReportConstructabilitySection,
 } from "@/modules/reporting/preliminary-report-presentation";
 import {
   MAPPED_WIND_ZONE_SOURCE,
   PRELIMINARY_FEASIBILITY_READING_GUIDE,
   PRELIMINARY_FEASIBILITY_SCOPE,
+  WIND_ZONE_COLOURS,
 } from "@/modules/reporting/preliminary-feasibility-copy";
 import { reportWebAudiencePresentation } from "@/modules/reporting/report-audience-presentation";
 
@@ -56,6 +58,7 @@ export function HomeownerFeasibilityReportView({
     report.reportAudience,
   );
   const constructabilitySections = reportConstructabilitySections(report);
+  const windZoneLabel = reportWindZoneLabel(report);
   const criticalRisks = report.risks.filter(
     (risk) =>
       (risk.severity === "high" || risk.specialistReviewRequired) &&
@@ -220,25 +223,6 @@ export function HomeownerFeasibilityReportView({
             {PRELIMINARY_FEASIBILITY_SCOPE}
           </section>
 
-          {report.windZone && (
-            <p className="text-pool-700 text-sm leading-6">
-              <strong className="text-pool-950 block">
-                Mapped wind zone: {report.windZone.category}
-              </strong>
-              {MAPPED_WIND_ZONE_SOURCE.note} Source:{" "}
-              {MAPPED_WIND_ZONE_SOURCE.name} (
-              <a
-                className="underline underline-offset-2"
-                href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {MAPPED_WIND_ZONE_SOURCE.termsLabel}
-              </a>
-              ).
-            </p>
-          )}
-
           <section aria-labelledby="at-a-glance-heading">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <h3
@@ -257,7 +241,7 @@ export function HomeownerFeasibilityReportView({
                 return (
                   <div
                     key={id}
-                    className="border-pool-200 flex min-h-14 items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0 sm:[&:nth-child(odd)]:border-r sm:[&:nth-last-child(-n+2)]:border-b-0"
+                    className={`border-pool-200 flex min-h-14 items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0 sm:[&:nth-child(odd)]:border-r ${windZoneLabel ? "" : "sm:[&:nth-last-child(-n+2)]:border-b-0"}`}
                   >
                     <dt className="text-pool-900 font-semibold">
                       {item.title}
@@ -270,6 +254,39 @@ export function HomeownerFeasibilityReportView({
                   </div>
                 );
               })}
+              {windZoneLabel && (
+                <div className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:col-span-2">
+                  <dt className="text-pool-900 font-semibold">Wind zone</dt>
+                  <dd className="text-pool-900 flex items-center justify-end gap-2 text-right text-sm font-bold">
+                    {report.windZone && (
+                      <span
+                        aria-hidden="true"
+                        className="border-pool-900/25 size-3 shrink-0 rounded-sm border"
+                        style={{
+                          backgroundColor:
+                            WIND_ZONE_COLOURS[report.windZone.category],
+                        }}
+                      />
+                    )}
+                    {windZoneLabel}
+                  </dd>
+                  {report.windZone && (
+                    <dd className="text-pool-700 col-span-2 text-sm leading-6">
+                      {MAPPED_WIND_ZONE_SOURCE.note} Source:{" "}
+                      {MAPPED_WIND_ZONE_SOURCE.name} (
+                      <a
+                        className="underline underline-offset-2"
+                        href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {MAPPED_WIND_ZONE_SOURCE.termsLabel}
+                      </a>
+                      ).
+                    </dd>
+                  )}
+                </div>
+              )}
             </dl>
           </section>
 

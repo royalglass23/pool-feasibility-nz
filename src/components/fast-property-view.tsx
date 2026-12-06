@@ -29,9 +29,9 @@ import {
   type PoolShellClearance,
 } from "@/modules/spatial/pool-shell-clearances";
 import {
-  MAPPED_WIND_ZONE_SOURCE,
   POOL_SHELL_CLEARANCE_LIMITATION,
   PRELIMINARY_FEASIBILITY_SCOPE,
+  WIND_ZONE_COLOURS,
 } from "@/modules/reporting/preliminary-feasibility-copy";
 import { captureFastPropertyViewMap } from "@/modules/reporting/fast-property-view-map-capture";
 import {
@@ -404,6 +404,8 @@ export function FastPropertyView({
       : shouldAutoOpenMapLayers;
   const detailedLayers = result.detailedChecks?.layers;
   const windZone = result.detailedChecks?.windZone;
+  const showWindZone =
+    result.resolvedAddress.territorialAuthority === "Auckland";
   const detailedConstraintStatus = result.detailedChecks
     ? (result.detailedChecks.constraints?.status ??
       ((result.detailedChecks.layers ?? []).some(
@@ -1599,33 +1601,6 @@ export function FastPropertyView({
             )}
           </div>
         )}
-        {!routeAdjustmentMode &&
-          result.detailedChecks &&
-          result.resolvedAddress.territorialAuthority === "Auckland" && (
-            <p className="border-pool-200 text-pool-700 border-t bg-white px-4 py-3 text-sm leading-6 sm:px-5">
-              <strong className="text-pool-950 block font-semibold">
-                Wind zone at address:{" "}
-                {windZone?.category ?? "Verification required"}
-              </strong>
-              {windZone ? (
-                <>
-                  Indicative. Confirm wind exposure before design. Source:{" "}
-                  {MAPPED_WIND_ZONE_SOURCE.name} (
-                  <a
-                    className="underline underline-offset-2"
-                    href={MAPPED_WIND_ZONE_SOURCE.termsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {MAPPED_WIND_ZONE_SOURCE.termsLabel}
-                  </a>
-                  ).
-                </>
-              ) : (
-                "The wind zone could not be verified at the mapped address."
-              )}
-            </p>
-          )}
         <section
           hidden={routeAdjustmentMode}
           aria-label="Map layers"
@@ -1648,7 +1623,9 @@ export function FastPropertyView({
                 Map layers
               </span>
               <span className="text-pool-600 mt-0.5 block text-xs leading-5 sm:text-sm">
-                Clearances, slope, contours and mapped services
+                {showWindZone
+                  ? "Clearances, slope, wind zone, contours and mapped services"
+                  : "Clearances, slope, contours and mapped services"}
               </span>
             </span>
             <span className="border-pool-200 text-pool-600 hidden rounded-full border bg-white px-2.5 py-1 text-xs font-semibold tabular-nums sm:inline">
@@ -1675,7 +1652,9 @@ export function FastPropertyView({
           >
             <div
               className={
-                result.detailedChecks ? "grid lg:grid-cols-3" : undefined
+                result.detailedChecks
+                  ? `grid ${showWindZone ? "lg:grid-cols-4" : "lg:grid-cols-3"}`
+                  : undefined
               }
             >
               <div
@@ -1779,6 +1758,32 @@ export function FastPropertyView({
                       </p>
                     )}
                   </div>
+                  {showWindZone && (
+                    <div
+                      data-testid="map-layer-wind-zone"
+                      className="border-pool-200 text-pool-700 border-b p-4 text-sm sm:p-5 lg:border-r lg:border-b-0"
+                    >
+                      <p className="font-semibold">Wind zone</p>
+                      <p className="mt-1 flex items-center gap-2 text-xs leading-5">
+                        {windZone && (
+                          <span
+                            aria-hidden="true"
+                            className="border-pool-900/25 size-3 shrink-0 rounded-sm border"
+                            style={{
+                              backgroundColor:
+                                WIND_ZONE_COLOURS[windZone.category],
+                            }}
+                          />
+                        )}
+                        {windZone?.category ?? "Verification required"}
+                      </p>
+                      <p className="text-pool-500 mt-1 text-xs leading-5">
+                        {windZone
+                          ? "Indicative at the selected address."
+                          : "Confirm the site wind zone before design."}
+                      </p>
+                    </div>
+                  )}
                   <div
                     data-testid="map-layer-contours"
                     className="text-pool-700 p-4 text-sm sm:p-5"

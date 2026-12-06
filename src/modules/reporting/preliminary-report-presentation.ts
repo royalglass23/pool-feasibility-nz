@@ -18,6 +18,17 @@ export const CC_BY_4_LICENCE_URL =
 export const FIRTH_MASONRY_POOL_GUIDANCE_URL =
   "https://www.firth.co.nz/assets/Uploads/Resources/Documents/FIR0744-Masonry-Swimming-Pools.pdf";
 
+export function reportWindZoneLabel(
+  report: SavedPreliminaryReport,
+): string | null {
+  return (
+    report.windZone?.category ??
+    (report.missingInformation.some(({ id }) => id === "wind_zone")
+      ? "Verification required"
+      : null)
+  );
+}
+
 export function reportLicenceUrl(licence: string): string | null {
   return /(?:Creative Commons Attribution 4\.0|CC BY 4\.0)/i.test(licence)
     ? CC_BY_4_LICENCE_URL

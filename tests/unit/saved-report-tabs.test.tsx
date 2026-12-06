@@ -23,7 +23,7 @@ afterEach(() => {
 const delivery = { homeowner: "sent", internal_test_report: "sent" } as const;
 
 describe("saved report views", () => {
-  it("shows the mapped wind zone with the Council terms in the overview", () => {
+  it("shows the mapped wind zone and Council terms inside At a glance", () => {
     const report = buildTestPreliminaryReport();
     report.windZone = {
       category: "High",
@@ -37,12 +37,14 @@ describe("saved report views", () => {
       />,
     );
 
-    expect(screen.getByText("Mapped wind zone: High")).toBeInTheDocument();
+    const glance = within(screen.getByRole("region", { name: "At a glance" }));
+    expect(glance.getByText("Wind zone").tagName).toBe("DT");
+    expect(glance.getByText("High").closest("dd")).not.toBeNull();
     expect(
-      screen.getByText("Auckland Council GeoMaps", { exact: false }),
+      glance.getByText("Auckland Council GeoMaps", { exact: false }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "GeoMaps terms of use" }),
+      glance.getByRole("link", { name: "GeoMaps terms of use" }),
     ).toHaveAttribute(
       "href",
       "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",

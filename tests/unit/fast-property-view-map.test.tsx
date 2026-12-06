@@ -184,7 +184,7 @@ function openMapLayers() {
   }
 }
 
-it("shows the selected address wind zone and Council terms outside the layer controls", () => {
+it("shows the colour-coded wind zone between slope shading and contours", () => {
   render(
     <FastPropertyView
       onRetry={() => undefined}
@@ -201,14 +201,29 @@ it("shows the selected address wind zone and Council terms outside the layer con
     />,
   );
 
-  expect(screen.getByText("Wind zone at address: High")).toBeVisible();
-  expect(screen.getByText(/Auckland Council GeoMaps/)).toBeVisible();
+  openMapLayers();
+  const tile = screen.getByTestId("map-layer-wind-zone");
   expect(
-    screen.getByRole("link", { name: "GeoMaps terms of use" }),
-  ).toHaveAttribute(
-    "href",
-    "https://geomapspublic.aucklandcouncil.govt.nz/viewer/disclaimer/Disclaimer.html",
-  );
+    Array.from(tile.parentElement!.children).map((child) =>
+      child.getAttribute("data-testid"),
+    ),
+  ).toEqual([
+    "map-layer-clearances",
+    "map-layer-slope",
+    "map-layer-wind-zone",
+    "map-layer-contours",
+  ]);
+  expect(screen.getByText("Wind zone")).toBeVisible();
+  expect(screen.getByText("High")).toBeVisible();
+  expect(tile.querySelector('[aria-hidden="true"]')).toHaveStyle({
+    backgroundColor: "#C3DC9D",
+  });
+  expect(
+    screen.queryByText(/Auckland Council GeoMaps/),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: "GeoMaps terms of use" }),
+  ).not.toBeInTheDocument();
 });
 
 it("asks for wind zone verification only after detailed checks load", () => {
@@ -220,11 +235,10 @@ it("asks for wind zone verification only after detailed checks load", () => {
     />,
   );
 
-  expect(screen.queryByText(/Wind zone at address/)).not.toBeInTheDocument();
+  expect(screen.queryByTestId("map-layer-wind-zone")).not.toBeInTheDocument();
   rerender(<FastPropertyView result={fastResult} onRetry={onRetry} />);
-  expect(
-    screen.getByText("Wind zone at address: Verification required"),
-  ).toBeVisible();
+  openMapLayers();
+  expect(screen.getByText("Verification required")).toBeVisible();
 });
 
 it("draws a preliminary suggested route on the property map", async () => {

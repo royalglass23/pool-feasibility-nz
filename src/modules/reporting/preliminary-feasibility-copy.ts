@@ -10,6 +10,16 @@ export const PRELIMINARY_FEASIBILITY_REPORT_SCOPE =
 export const PRELIMINARY_FEASIBILITY_REPORT_FOOTER =
   "Preliminary Feasibility Report — indicative desktop screening";
 
+// Colours from the BRANZ Wind Zones legend.
+export const WIND_ZONE_COLOURS = {
+  Low: "#38A1D0",
+  Medium: "#8FBEB8",
+  High: "#C3DC9D",
+  "Very high": "#F1FB7C",
+  "Extra high": "#E69800",
+  "Specific engineering design": "#FF0000",
+} as const;
+
 export const MAPPED_WIND_ZONE_SOURCE = {
   name: "Auckland Council GeoMaps",
   termsLabel: "GeoMaps terms of use",
